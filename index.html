@@ -56,6 +56,8 @@
     <h1 class="text-xl font-semibold">Concatenator.io</h1>
     <div class="flex gap-2">
       <button id="addBtn" class="btn btn-primary">Add Folders</button>
+      <button id="copyOutputBtn" class="btn btn-light">Copy Output</button>
+      <button id="exportBtn" class="btn btn-light">Export</button>
       <button id="clearBtn" class="btn btn-light">Clear All</button>
     </div>
   </header>
@@ -184,7 +186,7 @@
   </div>
 
   <!-- Toast -->
-  <div id="toast" class="pointer-events-none fixed bottom-6 left-1/2 z-[60] max-w-[80vw] -translate-x-1/2 translate-y-4 truncate rounded-lg bg-slate-800 px-5 py-2.5 text-[13px] font-medium text-white opacity-0 transition-all duration-300"></div>
+  <div id="toast" class="pointer-events-none fixed left-1/2 top-1/2 z-[60] max-w-[80vw] -translate-x-1/2 -translate-y-1/2 scale-95 truncate rounded-lg bg-white/50 px-5 py-2.5 text-[13px] font-medium text-black opacity-0 shadow-lg transition-all duration-300"></div>
 
   <script src="renderer.js"></script>
 </body>

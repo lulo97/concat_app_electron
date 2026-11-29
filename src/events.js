@@ -18,6 +18,8 @@ function init() {
 
   // Header and pinned action buttons.
   $('#addBtn').on('click', folders.addFolders);
+  $('#copyOutputBtn').on('click', actions.copyOutput);
+  $('#exportBtn').on('click', actions.exportOutput);
   $('#clearBtn').on('click', folders.clearAll);
   $('#listBtn').on('click', actions.listFiles);
   $('#concatBtn').on('click', actions.concatFiles);

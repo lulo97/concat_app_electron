@@ -18,10 +18,10 @@ function setProgress(percent, name) {
 }
 
 let toastTimer;
-function showToast(message, ms = 3000) {
-  const $t = $('#toast').text(message).removeClass('opacity-0 translate-y-4');
+function showToast(message, ms = 1000) {
+  const $t = $('#toast').text(message).removeClass('opacity-0 scale-95').addClass('scale-100');
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => $t.addClass('opacity-0 translate-y-4'), ms);
+  toastTimer = setTimeout(() => $t.removeClass('scale-100').addClass('opacity-0 scale-95'), ms);
 }
 
 function updateMetadata(text) {

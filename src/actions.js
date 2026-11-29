@@ -1,4 +1,6 @@
 const $ = window.jQuery;
+const fs = require('fs').promises;
+const os = require('os');
 const path = require('path');
 const { clipboard } = require('electron');
 const state = require('./state');
@@ -119,6 +121,51 @@ function copyContent() {
   });
 }
 
+function copyOutput() {
+  const $button = $('#copyOutputBtn');
+  const content = String($('#textContent').val() || '');
+  if (!content.trim()) {
+    alert('No output to copy.');
+    return;
+  }
+
+  try {
+    clipboard.writeText(content);
+    const normalizeNewlines = (value) => value.replace(/\r\n/g, '\n');
+    if (normalizeNewlines(clipboard.readText()) !== normalizeNewlines(content)) {
+      throw new Error('Clipboard verification failed (content mismatch or access denied).');
+    }
+    flash($button, 'Copied! ✓');
+    showToast('Output copied to clipboard.');
+  } catch (error) {
+    console.error(error);
+    flash($button, 'Copy Error!', 'is-error', 3000);
+    alert(`Copy Error: ${error.message}`);
+  }
+}
+
+async function exportOutput() {
+  const $button = $('#exportBtn');
+  const content = String($('#textContent').val() || '');
+  if (!content.trim()) {
+    alert('No output to export.');
+    return;
+  }
+
+  try {
+    const downloadsDir = path.join(os.homedir(), 'Downloads');
+    const fileName = `${Date.now()}.txt`;
+    const filePath = path.join(downloadsDir, fileName);
+    await fs.writeFile(filePath, content, 'utf8');
+    flash($button, 'Exported! ✓');
+    showToast(`Exported to Downloads\\${fileName}`);
+  } catch (error) {
+    console.error(error);
+    flash($button, 'Export Error!', 'is-error', 3000);
+    alert(`Export Error: ${error.message}`);
+  }
+}
+
 async function saveConfigAction() {
   if (await saveConfig()) flash($('#saveConfigBtn'), 'Config Saved ✓');
 }
@@ -144,4 +191,4 @@ function summarizeProject() {
   });
 }
 
-module.exports = { listFiles, concatFiles, copyContent, cancelTask, saveConfigAction, summarizeProject };
+module.exports = { listFiles, concatFiles, copyContent, copyOutput, exportOutput, cancelTask, saveConfigAction, summarizeProject };
