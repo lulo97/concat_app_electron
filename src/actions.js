@@ -178,9 +178,10 @@ function summarizeProject() {
     const files = await getFiles(signal, updateStatus);
     if (signal.aborted) return;
 
-    const scriptFiles = files.filter((file) => /\.(pyw?|gd|c|cc|cxx|cpp|h|hh|hxx|hpp)$/i.test(file));
+    const scriptFiles = files.filter((file) => /\.(pyw?|gd|as|c|cc|cxx|cpp|h|hh|hxx|hpp)$/i.test(file));
     if (!scriptFiles.length) {
-      alert('No Python, GDScript or C/C++ files matched the current filters.');
+      alert('No Python, GDScript, ActionScript or C/C++ files matched the current filters.');
+      return;
     }
 
     updateStatus(`Summarising ${scriptFiles.length} script files...`);

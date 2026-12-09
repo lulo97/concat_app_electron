@@ -3,6 +3,7 @@ const path = require('path');
 const { Parser, Language } = require('web-tree-sitter');
 const { tick } = require('./utils');
 const { parseGDScript } = require('./gdscript-parser');
+const { parseAS2 } = require('./as2-parser');
 const { fileURLToPath } = require('url');
 const { wasmURL } = require('@2h2d/tree-sitter-wasms');
 const { summarizeCpp } = require('./cpp-summarizer');
@@ -31,7 +32,6 @@ const LANG_BY_EXT = {
 let initPromise;
 const parsers = new Map(); // lang -> Promise<Parser>
 
-let parserPromise;
 function getParser(lang) {
   initPromise ??= (async () => {
     const treeWasm = path.join(path.dirname(require.resolve('web-tree-sitter')), 'tree-sitter.wasm');
@@ -194,6 +194,11 @@ function summarizeGDScript(source, label) {
   return [`\n@${label} (${lines}L)`, ...items.map(([, text]) => text)].join('\n');
 }
 
+function summarizeAS2(source, label) {
+  const { lines, items } = parseAS2(source);
+  return [`\n@${label} (${lines}L)`, ...items.map(([, text]) => text)].join('\n');
+}
+
 async function summarizeFiles(files, signal) {
   const out = [HEADER];
   for (let i = 0; i < files.length; i += 1) {
@@ -204,6 +209,8 @@ async function summarizeFiles(files, signal) {
       const ext = path.extname(files[i]).toLowerCase();
       if (ext === '.gd') {
         out.push(summarizeGDScript(source, files[i]));
+      } else if (ext === '.as') {
+        out.push(summarizeAS2(source, files[i]));
       } else if (LANG_BY_EXT[ext] === 'cpp') {
         out.push(summarizeCpp(await getParser('cpp'), source, files[i]));
       } else {
