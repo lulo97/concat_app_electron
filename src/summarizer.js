@@ -54,6 +54,19 @@ const collapse = (s) => s.replace(/\s+/g, ' ').trim();
 const compactDoc = (doc) => (doc ? ' ' + JSON.stringify(collapse(doc)) : '');
 const lineCount = (node) => node.endPosition.row - node.startPosition.row + 1;
 
+/** Longest shared directory of all files (case-insensitive), or '' if none. */
+function commonDir(files) {
+  if (!files.length) return '';
+  const split = files.map((f) => path.dirname(f).split(path.sep));
+  let n = split[0].length;
+  for (const parts of split) {
+    let i = 0;
+    while (i < n && i < parts.length && parts[i].toLowerCase() === split[0][i].toLowerCase()) i += 1;
+    n = i;
+  }
+  return split[0].slice(0, n).join(path.sep);
+}
+
 function stringValue(node) {
   return node.text
     .replace(/^[rRbBuUfF]*("""|'''|"|')/, '')
@@ -196,30 +209,39 @@ function summarizeGDScript(source, label) {
 
 function summarizeAS2(source, label) {
   const { lines, items } = parseAS2(source);
+  if (!items.length) return null;
   return [`\n@${label} (${lines}L)`, ...items.map(([, text]) => text)].join('\n');
 }
 
 async function summarizeFiles(files, signal) {
+  const root = commonDir(files);
   const out = [HEADER];
+  if (root) out.push(`ROOT=${root}`);
+  let skipped = 0;
+
   for (let i = 0; i < files.length; i += 1) {
     if (signal?.aborted) return '';
     if (i % 10 === 0) await tick();
+    const label = root ? path.relative(root, files[i]) : files[i];
     try {
       const source = await fs.readFile(files[i], 'utf8');
       const ext = path.extname(files[i]).toLowerCase();
       if (ext === '.gd') {
-        out.push(summarizeGDScript(source, files[i]));
+        out.push(summarizeGDScript(source, label));
       } else if (ext === '.as') {
-        out.push(summarizeAS2(source, files[i]));
+        const text = summarizeAS2(source, label);
+        if (text) out.push(text);
+        else skipped += 1;
       } else if (LANG_BY_EXT[ext] === 'cpp') {
-        out.push(summarizeCpp(await getParser('cpp'), source, files[i]));
+        out.push(summarizeCpp(await getParser('cpp'), source, label));
       } else {
-        out.push(summarizeSource(await getParser('python'), source, files[i]));
+        out.push(summarizeSource(await getParser('python'), source, label));
       }
     } catch (error) {
-      out.push(`@${files[i]} ERROR ${error.message}`);
+      out.push(`@${label} ERROR ${error.message}`);
     }
   }
+  if (skipped) out.push(`\n(${skipped} .as files with no declarations omitted)`);
   return out.join('\n');
 }
 
