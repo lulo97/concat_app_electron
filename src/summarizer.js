@@ -206,28 +206,36 @@ async function summarizeFiles(files, signal) {
   const out = [HEADER];
   if (root) out.push(`ROOT=${root}`);
   let skipped = 0;
+  const BATCH = 64;
 
-  for (let i = 0; i < files.length; i += 1) {
+  for (let start = 0; start < files.length; start += BATCH) {
     if (signal?.aborted) return '';
-    if (i % 10 === 0) await tick();
-    const label = root ? path.relative(root, files[i]) : files[i];
-    try {
-      const source = await fs.readFile(files[i], 'utf8');
-      const ext = path.extname(files[i]).toLowerCase();
-      if (ext === '.gd') {
-        out.push(summarizeGDScript(source, label));
-      } else if (ext === '.as') {
-        const text = summarizeAS2(source, label);
-        if (text) out.push(text);
-        else skipped += 1;
-      } else if (LANG_BY_EXT[ext] === 'cpp') {
-        out.push(summarizeCpp(await getParser('cpp'), source, label));
-      } else {
-        out.push(summarizeSource(await getParser('python'), source, label));
+    const batch = files.slice(start, start + BATCH);
+    const sources = await Promise.all(batch.map((f) => fs.readFile(f, 'utf8').catch((e) => e)));
+
+    for (let k = 0; k < batch.length; k += 1) {
+      const file = batch[k];
+      const source = sources[k];
+      const label = root ? path.relative(root, file) : file;
+      if (source instanceof Error) { out.push(`@${label} ERROR ${source.message}`); continue; }
+      try {
+        const ext = path.extname(file).toLowerCase();
+        if (ext === '.gd') {
+          out.push(summarizeGDScript(source, label));
+        } else if (ext === '.as') {
+          const text = summarizeAS2(source, label);
+          if (text) out.push(text);
+          else skipped += 1;
+        } else if (LANG_BY_EXT[ext] === 'cpp') {
+          out.push(summarizeCpp(await getParser('cpp'), source, label));
+        } else {
+          out.push(summarizeSource(await getParser('python'), source, label));
+        }
+      } catch (error) {
+        out.push(`@${label} ERROR ${error.message}`);
       }
-    } catch (error) {
-      out.push(`@${label} ERROR ${error.message}`);
     }
+    await tick();
   }
   if (skipped) out.push(`\n(${skipped} .as files with no declarations omitted)`);
   return out.join('\n');

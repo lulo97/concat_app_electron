@@ -2,7 +2,7 @@ const $ = window.jQuery;
 const state = require('./state');
 const { findConflicts } = require('./filters');
 const { scanNoise, scanExtensions } = require('./scanner');
-const { escapeHtml, formatBytes } = require('./utils');
+const { escapeHtml, formatBytes, countStats } = require('./utils');
 
 // ---------- Loading / toast / meta ----------
 function setLoading(show, html = 'Processing...') {
@@ -27,14 +27,21 @@ function showToast(message, ms = 1000) {
 function updateMetadata(text) {
   const $m = $('#metaInfo');
   if (!text || !text.trim()) return $m.addClass('hidden').removeClass('flex');
-  $('#metaLines').text(text.split(/\r\n|\r|\n/).length.toLocaleString());
-  $('#metaWords').text(text.trim().split(/\s+/).filter(Boolean).length.toLocaleString());
-  $('#metaSize').text(formatBytes(new Blob([text]).size));
+  const { lines, words } = countStats(text);
+  $('#metaLines').text(lines.toLocaleString());
+  $('#metaWords').text(words.toLocaleString());
+  $('#metaSize').text(formatBytes(Buffer.byteLength(text)));
   $m.removeClass('hidden').addClass('flex');
 }
 
+const MAX_DISPLAY = 300000;
+
 function setOutput(text) {
-  $('#textContent').val(text);
+  state.output = text;
+  const display = text.length > MAX_DISPLAY
+    ? text.slice(0, MAX_DISPLAY) + `\n\n... [truncated for display: ${(text.length - MAX_DISPLAY).toLocaleString()} more chars. Copy/Export uses full output.]`
+    : text;
+  $('#textContent').val(display);
   updateMetadata(text);
 }
 

@@ -6,4 +6,5 @@ module.exports = {
   excludedTypes: new Set(), // extensions the user excluded, e.g. ".css"
   detectedExts: [],
   abort: null,              // AbortController of the running task
+  output: '',
 };

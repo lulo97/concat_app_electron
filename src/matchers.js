@@ -26,7 +26,7 @@ function readSearchSpec() {
  * The rolling overlap catches keywords split across read chunks, including
  * whole-word boundary characters. Files larger than 50 MB are supported.
  */
-function fileMatches(filePath, spec, signal) {
+function fileMatchesStreaming(filePath, spec, signal) {
   if (!spec.matchers.length) return Promise.resolve(true);
   if (signal?.aborted) return Promise.resolve(false);
 
@@ -92,6 +92,25 @@ function fileMatches(filePath, spec, signal) {
     stream.on('error', () => finish(false));
     if (signal?.aborted) onAbort();
   });
+}
+
+const SMALL_FILE_BYTES = 4 * 1024 * 1024;
+
+async function fileMatches(filePath, spec, signal) {
+  if (!spec.matchers.length) return true;
+  if (signal?.aborted) return false;
+  try {
+    const stat = await fs.promises.stat(filePath);
+    if (stat.size <= SMALL_FILE_BYTES) {
+      const text = await fs.promises.readFile(filePath, 'utf8');
+      return spec.matchAll
+        ? spec.matchers.every((m) => m.test(text))
+        : spec.matchers.some((m) => m.test(text));
+    }
+  } catch {
+    return false;
+  }
+  return fileMatchesStreaming(filePath, spec, signal);
 }
 
 module.exports = { readSearchSpec, fileMatches };

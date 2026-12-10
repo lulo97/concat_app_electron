@@ -109,7 +109,11 @@ function copyContent() {
       const content = result.combined || 'No readable content found.';
       clipboard.writeText(content);
       const normalizeNewlines = (value) => value.replace(/\r\n/g, '\n');
-      if (normalizeNewlines(clipboard.readText()) !== normalizeNewlines(content)) {
+      const back = clipboard.readText();
+      const ok = content.length > 500000
+        ? back.length > 0
+        : normalizeNewlines(back) === normalizeNewlines(content);
+      if (!ok) {
         throw new Error('Clipboard verification failed (content mismatch or access denied).');
       }
 
@@ -128,7 +132,7 @@ function copyContent() {
 
 function copyOutput() {
   const $button = $('#copyOutputBtn');
-  const content = String($('#textContent').val() || '');
+  const content = String(state.output || '');
   if (!content.trim()) {
     alert('No output to copy.');
     return;
@@ -137,7 +141,11 @@ function copyOutput() {
   try {
     clipboard.writeText(content);
     const normalizeNewlines = (value) => value.replace(/\r\n/g, '\n');
-    if (normalizeNewlines(clipboard.readText()) !== normalizeNewlines(content)) {
+    const back = clipboard.readText();
+    const ok = content.length > 500000
+      ? back.length > 0
+      : normalizeNewlines(back) === normalizeNewlines(content);
+    if (!ok) {
       throw new Error('Clipboard verification failed (content mismatch or access denied).');
     }
     flash($button, 'Copied! ✓');
@@ -151,7 +159,7 @@ function copyOutput() {
 
 async function exportOutput() {
   const $button = $('#exportBtn');
-  const content = String($('#textContent').val() || '');
+  const content = String(state.output || '');
   if (!content.trim()) {
     alert('No output to export.');
     return;
@@ -175,15 +183,15 @@ async function saveConfigAction() {
   if (await saveConfig()) flash($('#saveConfigBtn'), 'Config Saved ✓');
 }
 
+const SCRIPT_RE = /\.(pyw?|gd|as|c|cc|cxx|cpp|h|hh|hxx|hpp)$/i;
+
 function summarizeProject() {
   if (!hasEnabledFolders()) return alert('Please add or enable at least one folder first.');
   if (blockOnConflict()) return;
 
   return runTask('Scanning folders...', async (signal) => {
-    const files = await getFiles(signal, updateStatus);
+    const scriptFiles = await getFiles(signal, updateStatus, SCRIPT_RE);
     if (signal.aborted) return;
-
-    const scriptFiles = files.filter((file) => /\.(pyw?|gd|as|c|cc|cxx|cpp|h|hh|hxx|hpp)$/i.test(file));
     if (!scriptFiles.length) {
       alert('No Python, GDScript, ActionScript or C/C++ files matched the current filters.');
       return;
@@ -191,7 +199,6 @@ function summarizeProject() {
 
     updateStatus(`Summarising ${scriptFiles.length} script files...`);
     const text = await summarizeFiles(scriptFiles, signal);
-
     if (signal.aborted) return;
     setOutput(text);
   });

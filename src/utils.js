@@ -35,4 +35,44 @@ function commonDir(files) {
   return root;
 }
 
-module.exports = { escapeHtml, escapeRegex, splitCsv, toInt, formatTimestamp, formatBytes, tick, debounce, commonDir };
+function createLimiter(max) {
+  let active = 0;
+  const queue = [];
+  const next = () => {
+    if (active >= max || !queue.length) return;
+    active += 1;
+    const { fn, resolve, reject } = queue.shift();
+    fn().then(resolve, reject).finally(() => { active -= 1; next(); });
+  };
+  return (fn) => new Promise((resolve, reject) => { queue.push({ fn, resolve, reject }); next(); });
+}
+
+/** Like Promise.all(items.map(fn)) but with at most `limit` running; result order is preserved. */
+async function mapLimit(items, limit, fn) {
+  const results = new Array(items.length);
+  let next = 0;
+  const worker = async () => {
+    while (next < items.length) {
+      const i = next++;
+      results[i] = await fn(items[i], i);
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(limit, items.length) }, worker));
+  return results;
+}
+
+function countStats(text) {
+  let lines = 1;
+  let words = 0;
+  let inWord = false;
+  for (let i = 0; i < text.length; i += 1) {
+    const c = text.charCodeAt(i);
+    if (c === 10) lines += 1;
+    const space = c === 32 || c === 10 || c === 13 || c === 9;
+    if (space) inWord = false;
+    else if (!inWord) { inWord = true; words += 1; }
+  }
+  return { lines, words };
+}
+
+module.exports = { escapeHtml, escapeRegex, splitCsv, toInt, formatTimestamp, formatBytes, tick, debounce, commonDir, createLimiter, mapLimit, countStats };

@@ -1,3 +1,5 @@
+process.env.UV_THREADPOOL_SIZE = '32';
+
 const { app, BrowserWindow, ipcMain, dialog, screen } = require('electron');
 const path = require('path');
 
