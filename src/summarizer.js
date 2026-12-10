@@ -1,7 +1,7 @@
 const fs = require('fs').promises;
 const path = require('path');
 const { Parser, Language } = require('web-tree-sitter');
-const { tick } = require('./utils');
+const { tick, commonDir } = require('./utils');
 const { parseGDScript } = require('./gdscript-parser');
 const { parseAS2 } = require('./as2-parser');
 const { fileURLToPath } = require('url');
@@ -54,18 +54,6 @@ const collapse = (s) => s.replace(/\s+/g, ' ').trim();
 const compactDoc = (doc) => (doc ? ' ' + JSON.stringify(collapse(doc)) : '');
 const lineCount = (node) => node.endPosition.row - node.startPosition.row + 1;
 
-/** Longest shared directory of all files (case-insensitive), or '' if none. */
-function commonDir(files) {
-  if (!files.length) return '';
-  const split = files.map((f) => path.dirname(f).split(path.sep));
-  let n = split[0].length;
-  for (const parts of split) {
-    let i = 0;
-    while (i < n && i < parts.length && parts[i].toLowerCase() === split[0][i].toLowerCase()) i += 1;
-    n = i;
-  }
-  return split[0].slice(0, n).join(path.sep);
-}
 
 function stringValue(node) {
   return node.text
