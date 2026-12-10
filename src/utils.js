@@ -75,4 +75,47 @@ function countStats(text) {
   return { lines, words };
 }
 
-module.exports = { escapeHtml, escapeRegex, splitCsv, toInt, formatTimestamp, formatBytes, tick, debounce, commonDir, createLimiter, mapLimit, countStats };
+/**
+ * Render relative file paths as an indented tree (tabs).
+ * Folders first, then files, each sorted case-insensitively. Folders end with "/".
+ * Single-child folder chains are collapsed ("backups/backup1/src_translation/")
+ * so deep, narrow paths don't waste a line per level.
+ */
+function buildTree(relPaths, { collapse = true } = {}) {
+  const root = { dirs: new Map(), files: [] };
+  for (const rel of relPaths) {
+    const parts = rel.split(/[\\/]/).filter(Boolean);
+    const file = parts.pop();
+    let node = root;
+    for (const part of parts) {
+      if (!node.dirs.has(part)) node.dirs.set(part, { dirs: new Map(), files: [] });
+      node = node.dirs.get(part);
+    }
+    node.files.push(file);
+  }
+
+  const cmp = (a, b) => a.toLowerCase().localeCompare(b.toLowerCase());
+  const out = [];
+
+  const render = (node, depth) => {
+    const indent = '\t'.repeat(depth);
+    for (const name of [...node.dirs.keys()].sort(cmp)) {
+      let label = name;
+      let child = node.dirs.get(name);
+      // Collapse chains: a dir whose only content is exactly one subdirectory.
+      while (collapse && child.files.length === 0 && child.dirs.size === 1) {
+        const [[nextName, nextChild]] = child.dirs;
+        label += '/' + nextName;
+        child = nextChild;
+      }
+      out.push(`${indent}${label}/`);
+      render(child, depth + 1);
+    }
+    for (const file of node.files.sort(cmp)) out.push(`${indent}${file}`);
+  };
+
+  render(root, 0);
+  return out;
+}
+
+module.exports = { escapeHtml, escapeRegex, splitCsv, toInt, formatTimestamp, formatBytes, tick, debounce, commonDir, createLimiter, mapLimit, countStats, buildTree };

@@ -8,7 +8,7 @@ const { getFiles } = require('./scanner');
 const { buildOutput } = require('./builder');
 const { saveConfig } = require('./config');
 const { setLoading, setOutput, showToast, blockOnConflict } = require('./ui');
-const { formatTimestamp, commonDir } = require('./utils');
+const { formatTimestamp, commonDir, buildTree } = require('./utils');
 const { summarizeFiles } = require('./summarizer');
 
 const hasEnabledFolders = () => state.folders.some((folder) => folder.enabled);
@@ -59,11 +59,11 @@ function listFiles() {
     const files = await getFiles(signal, updateStatus);
     if (signal.aborted) return;
     const root = commonDir(files);
-    const lines = root ? files.map((f) => path.relative(root, f)) : files;
+    const rel = root ? files.map((f) => path.relative(root, f)) : files;
     const header = root
       ? `Total Files: ${files.length}\nROOT=${root}\n\n`
       : `Total Files: ${files.length}\n\n`;
-    setOutput(header + lines.join('\n'));
+    setOutput(header + buildTree(rel).join('\n'));
   });
 }
 
